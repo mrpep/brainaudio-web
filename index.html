@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Better audio representations are more brain-like: linking model-brain alignment with performance in downstream auditory tasks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <div id="loading-text">Loading paper results…</div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 class="brand-title">Better audio representations are more brain-like: linking model-brain alignment with performance in downstream auditory tasks</h1>
+        <p class="brand-authors">Leonardo Pepino, Pablo Riera, Juan Kamienkowski, and Luciana Ferrer</p>
+      </div>
+      <div class="header-actions">
+        <a class="chip-link" href="https://github.com/mrpep/braindnn" target="_blank" rel="noopener">Code (GitHub)</a>
+        <a class="chip-link" href="https://huggingface.co/datasets/mrpep/braindnn-results" target="_blank" rel="noopener">Data (HF)</a>
+        <button id="theme-toggle" class="btn-ghost" title="Toggle light / dark theme">🌙 Dark</button>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi"><span class="kpi-val">36</span><span class="kpi-lbl">Audio models evaluated</span></div>
+      <div class="kpi"><span class="kpi-val">3 fMRI</span><span class="kpi-lbl">NH2015 · B2021 · CNeuroMod (~50 h)</span></div>
+      <div class="kpi"><span class="kpi-val">r = 0.90</span><span class="kpi-lbl">HEAREval vs. NH2015 R² (OMPF 100% sig.)</span></div>
+      <div class="kpi"><span class="kpi-val">r<sub>S</sub> = 0.78</span><span class="kpi-lbl">CNeuroMod ↔ B2021 spatial agreement</span></div>
+    </div>
+
+    <nav class="tabs-nav" role="tablist">
+      <button class="tab-btn active" data-tab="leaderboards">🏆 Leaderboards</button>
+      <button class="tab-btn" data-tab="brain">🧠 3D Brain Maps</button>
+      <button class="tab-btn" data-tab="correlations">🔗 Correlations &amp; Robustness</button>
+      <button class="tab-btn" data-tab="dynamics">📈 Pretraining Dynamics</button>
+      <button class="tab-btn" data-tab="ablations">🔬 Controlled Ablations</button>
+    </nav>
+  </header>
+
+  <main class="main-wrap">
+
+    <!-- ==================== TAB 1: LEADERBOARDS ==================== -->
+    <section id="tab-leaderboards" class="tab-panel active">
+      <div class="controls-card">
+        <div class="ctrl">
+          <label for="lb-metric">Dataset &amp; Metric</label>
+          <select id="lb-metric">
+            <optgroup label="Controlled Natural Sounds (NH2015 / B2021)">
+              <option value="reg_nh2015" selected>NH2015 — Voxelwise Regression (R²)</option>
+              <option value="reg_b2021">B2021 — Voxelwise Regression (R²)</option>
+              <option value="rsa_nh2015">NH2015 — Cross-Validated RSA (ρ)</option>
+              <option value="rsa_b2021">B2021 — Cross-Validated RSA (ρ)</option>
+            </optgroup>
+            <optgroup label="Naturalistic Movie Watching (CNeuroMod Friends)">
+              <option value="cn_reg">CNeuroMod — Parcel Regression (R²)</option>
+              <option value="cn_rsa">CNeuroMod — Cross-Validated RSA (ρ)</option>
+            </optgroup>
+            <optgroup label="NH2015 Auditory Components (R²)">
+              <option value="comp_0">Component 1 — Low Frequency (LF)</option>
+              <option value="comp_1">Component 2 — High Frequency (HF)</option>
+              <option value="comp_2">Component 3 — Broadband</option>
+              <option value="comp_3">Component 4 — Pitch</option>
+              <option value="comp_4">Component 5 — Speech</option>
+              <option value="comp_5">Component 6 — Music</option>
+            </optgroup>
+            <optgroup label="Downstream Benchmark (HEAREval)">
+              <option value="ds_Overall">HEAREval — Overall Score (z)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="ctrl" id="lb-cn-roi-wrap" style="display:none;">
+          <label for="lb-cn-roi">CNeuroMod ROI</label>
+          <select id="lb-cn-roi">
+            <option value="nh2015_coverage" selected>NH2015 ∩ B2021 matched ROI (127 parcels)</option>
+            <option value="top50_predictable">Top-50 most predictable parcels</option>
+            <option value="full_brain">Full brain (1,000 Schaefer parcels)</option>
+            <option value="auditory_core">Auditory Core (A1)</option>
+            <option value="auditory_belt">Auditory Belt</option>
+            <option value="auditory_parabelt">Auditory Parabelt</option>
+          </select>
+        </div>
+
+        <div class="ctrl" id="lb-cn-subj-wrap" style="display:none;">
+          <label for="lb-cn-subj">Subject</label>
+          <select id="lb-cn-subj">
+            <option value="mean" selected>Mean across 4 subjects</option>
+            <option value="0">sub-01</option>
+            <option value="1">sub-02</option>
+            <option value="2">sub-03</option>
+            <option value="3">sub-05</option>
+          </select>
+        </div>
+
+        <div class="ctrl ctrl-grow">
+          <label>Filter by Family</label>
+          <div id="lb-family-chips" class="chip-group"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 id="lb-plot-title">NH2015 — Voxelwise Regression (R²)</h2>
+            <p id="lb-plot-sub" class="muted">Hover any model for exact alignment, HEAREval score, and parameter count. Dashed lines mark the spectro-temporal baseline and LOSO inter-subject noise ceiling.</p>
+          </div>
+          <button id="btn-export-csv" class="btn-secondary">⬇ Export CSV</button>
+        </div>
+        <div id="lb-plot" class="plot-box" style="height: 760px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Complete 36-Model Benchmark Table</h2>
+          <input id="lb-search" class="search-input" type="search" placeholder="Search model or family…">
+        </div>
+        <div class="table-scroll">
+          <table id="lb-table" class="data-table">
+            <thead>
+              <tr>
+                <th data-sort="label">Model</th>
+                <th data-sort="family">Family</th>
+                <th data-sort="params_m" class="num">Params (M)</th>
+                <th data-sort="reg_nh2015" class="num">NH2015 R²</th>
+                <th data-sort="reg_b2021" class="num">B2021 R²</th>
+                <th data-sort="cn_reg_nh" class="num">CNeu R² (ROI)</th>
+                <th data-sort="cn_reg_top50" class="num">CNeu R² (Top50)</th>
+                <th data-sort="rsa_nh2015" class="num">NH2015 ρ</th>
+                <th data-sort="rsa_b2021" class="num">B2021 ρ</th>
+                <th data-sort="cn_rsa_nh" class="num">CNeu ρ (ROI)</th>
+                <th data-sort="ds_overall" class="num">HEAR (z)</th>
+              </tr>
+            </thead>
+            <tbody id="lb-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 3D BRAIN MAPS ==================== -->
+    <section id="tab-brain" class="tab-panel">
+      <div class="controls-card">
+        <div class="ctrl">
+          <label for="brain-mode">Map Mode</label>
+          <select id="brain-mode">
+            <option value="mean" selected>Mean across all 36 models (Fig. 4)</option>
+            <option value="single">Single model</option>
+            <option value="diff">Model A − Model B contrast</option>
+          </select>
+        </div>
+        <div class="ctrl" id="brain-model-a-wrap" style="display:none;">
+          <label for="brain-model-a">Model A</label>
+          <select id="brain-model-a"></select>
+        </div>
+        <div class="ctrl" id="brain-model-b-wrap" style="display:none;">
+          <label for="brain-model-b">Model B</label>
+          <select id="brain-model-b"></select>
+        </div>
+        <div class="ctrl">
+          <label for="brain-view">Camera View</label>
+          <select id="brain-view">
+            <option value="lateral" selected>Lateral</option>
+            <option value="medial">Medial</option>
+            <option value="dorsal">Dorsal</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label for="brain-mask">Parcel Highlight</label>
+          <select id="brain-mask">
+            <option value="none" selected>All 1,000 parcels</option>
+            <option value="nh2015_coverage">NH2015 ∩ B2021 coverage (127)</option>
+            <option value="top50_predictable">Top-50 most predictable</option>
+            <option value="auditory_all">Auditory cortex (Core/Belt/Parabelt)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 id="brain-title">CNeuroMod Whole-Brain Test R² — Mean Across All 36 Models</h2>
+            <p class="muted">Drag to rotate · scroll to zoom · hover any cortical parcel for Schaefer label, anatomical region, coverage status, and exact R².</p>
+          </div>
+          <div id="brain-stats-pill" class="stats-pill">Loading 3D mesh…</div>
+        </div>
+        <div class="brain-grid">
+          <div>
+            <div class="hemi-label">Left Hemisphere (LH)</div>
+            <div id="brain-lh" class="plot-box" style="height: 420px;"></div>
+          </div>
+          <div>
+            <div class="hemi-label">Right Hemisphere (RH)</div>
+            <div id="brain-rh" class="plot-box" style="height: 420px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Cortical Region Predictability (Fig. 4B)</h2>
+          </div>
+          <div id="brain-regions-plot" class="plot-box" style="height: 450px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Spatial Agreement with NH2015 &amp; B2021 (Fig. 4C)</h2>
+          </div>
+          <div id="brain-agreement-plot" class="plot-box" style="height: 450px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CORRELATIONS & ROBUSTNESS ==================== -->
+    <section id="tab-correlations" class="tab-panel">
+      <div class="controls-card">
+        <div class="ctrl">
+          <label for="corr-preset">Quick Paper Preset</label>
+          <select id="corr-preset">
+            <option value="fig7_nh" selected>Fig. 7A: HEAREval (z) vs. NH2015 R²</option>
+            <option value="fig7_b2">Fig. 7B: HEAREval (z) vs. B2021 R²</option>
+            <option value="fig7_cn">Fig. 7C: HEAREval (z) vs. CNeuroMod R²</option>
+            <option value="fig5_reg">Fig. 5C1: NH2015 R² vs. CNeuroMod R²</option>
+            <option value="fig5_rsa">Fig. 5C2: NH2015 ρ vs. CNeuroMod ρ</option>
+            <option value="fig3_m">Fig. 3: NH2015 R² vs. NH2015 CV-RSA ρ</option>
+            <option value="fig_s2_nh">Annex B (S2): Params (M) vs. NH2015 R²</option>
+            <option value="fig_s2_cn">Annex B (S2): Params (M) vs. CNeuroMod R²</option>
+            <option value="custom">Custom X / Y axes…</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label for="corr-x">X-Axis</label>
+          <select id="corr-x"></select>
+        </div>
+        <div class="ctrl">
+          <label for="corr-y">Y-Axis</label>
+          <select id="corr-y"></select>
+        </div>
+        <div class="ctrl ctrl-check">
+          <label><input type="checkbox" id="corr-logx"> Log₁₀ X-axis</label>
+          <label><input type="checkbox" id="corr-labels" checked> Show model labels</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 id="corr-title">Scatter Explorer</h2>
+            <p class="muted">Dashed line shows OLS fit (or log-linear fit when Log₁₀ X is enabled). Hover points for full details.</p>
+          </div>
+          <div id="corr-stats" class="stats-pill">—</div>
+        </div>
+        <div id="corr-scatter" class="plot-box" style="height: 500px;"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Table 1 — Per-Task HEAREval Correlations</h2>
+              <p class="muted">Compare full 36-model correlations against exact One-Model-Per-Family (OMPF, K = 2,560) medians.</p>
+            </div>
+            <select id="t1-subset" class="compact-select">
+              <option value="All">All models (n=36)</option>
+              <option value="OMPF" selected>OMPF median (n=15 families)</option>
+            </select>
+          </div>
+          <div id="table1-heatmap" class="plot-box" style="height: 470px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Annex G (Fig. S6) — OMPF Distributions</h2>
+              <p class="muted">Exact correlation distributions across all 2,560 independent-family draws (HEAREval vs. alignment).</p>
+            </div>
+            <select id="ompf-metric" class="compact-select">
+              <option value="reg_nh2015">Regression — NH2015</option>
+              <option value="reg_b2021">Regression — B2021</option>
+              <option value="reg_cneuromod">Regression — CNeuroMod</option>
+              <option value="rsa_nh2015">CV-RSA — NH2015</option>
+              <option value="rsa_b2021">CV-RSA — B2021</option>
+              <option value="rsa_cneuromod">CV-RSA — CNeuroMod</option>
+            </select>
+          </div>
+          <div id="ompf-hist" class="plot-box" style="height: 470px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PRETRAINING DYNAMICS ==================== -->
+    <section id="tab-dynamics" class="tab-panel">
+      <div class="controls-card">
+        <div class="ctrl">
+          <label for="dyn-metric">Alignment Metric (Panels A/B)</label>
+          <select id="dyn-metric">
+            <option value="reg" selected>Voxelwise Regression (R²)</option>
+            <option value="rsa">Cross-Validated RSA (ρ)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label for="dyn-ds-task">Right Axis (HEAREval)</label>
+          <select id="dyn-ds-task">
+            <option value="global" selected>Overall HEAREval (z-score)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>EnCodecMAE Pretraining Trajectory (0–100k Steps, Fig. 8A–B)</h2>
+            <p class="muted">Alignment evolves across NH2015, B2021, and CNeuroMod alongside downstream competence (n = 11 HEAREval checkpoints). Click legend entries to toggle series.</p>
+          </div>
+          <div id="dyn-stats" class="stats-pill">—</div>
+        </div>
+        <div id="dyn-main-plot" class="plot-box" style="height: 460px;"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>Primary Auditory Cortex — Heschl's Gyrus / A1 (Fig. 8C)</h2>
+          </div>
+          <div id="dyn-prim-plot" class="plot-box" style="height: 400px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Posterior Auditory Cortex — Planum Temporale / pSTG (Fig. 8D)</h2>
+          </div>
+          <div id="dyn-post-plot" class="plot-box" style="height: 400px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: CONTROLLED ABLATIONS ==================== -->
+    <section id="tab-ablations" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Annex A (Fig. S1) — Stimulus-Domain Stratified Alignment</h2>
+            <p class="muted">Diverse pretraining (ECMAE-AS, 5k h) outperforms matched speech-only pretraining (ECMAE-LL, 6k h) even within speech &amp; vocalization stimuli.</p>
+          </div>
+          <div class="inline-ctrls">
+            <select id="cat-dataset" class="compact-select">
+              <option value="NH2015" selected>NH2015</option>
+              <option value="B2021">B2021</option>
+            </select>
+            <select id="cat-metric" class="compact-select">
+              <option value="reg" selected>Regression R²</option>
+              <option value="rsa">Within-domain RSA ρ</option>
+            </select>
+          </div>
+        </div>
+        <div id="cat-plot" class="plot-box" style="height: 430px;"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Annex D (Fig. S3A) — Cross-Model Spatial Agreement</h2>
+              <p class="muted">Pairwise Spearman r<sub>S</sub> across 36 models (lower: NH2015 voxels; upper: CNeuroMod matched ROI).</p>
+            </div>
+            <div id="spatial-med-pill" class="stats-pill">—</div>
+          </div>
+          <div id="spatial-heatmap" class="plot-box" style="height: 540px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Annex D — Spatial Specificity (Peak vs. Median R²)</h2>
+              <p class="muted">95th-percentile peak R² vs. median R²: general SSL models achieve both broadest coverage and highest peaks.</p>
+            </div>
+            <select id="spec-ds" class="compact-select">
+              <option value="nh" selected>NH2015 voxels</option>
+              <option value="cn">CNeuroMod matched ROI</option>
+            </select>
+          </div>
+          <div id="spatial-spec-plot" class="plot-box" style="height: 540px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Annex E (Fig. S4) — CNeuroMod Causal Context-Window Sweep</h2>
+            <p class="muted">Effect of causal audio context (1.49 s – 10 s) on CNeuroMod predictability for BEATs (It 3) and Dasheng (XL) vs. ECMAE (It 2) trained on 4 s clips.</p>
+          </div>
+          <div class="inline-ctrls">
+            <select id="ctx-metric" class="compact-select">
+              <option value="reg" selected>Regression R²</option>
+              <option value="rsa">Cross-Validated RSA ρ</option>
+            </select>
+            <select id="ctx-roi" class="compact-select">
+              <option value="nh" selected>NH2015 ∩ B2021 ROI</option>
+              <option value="top50">Top-50 predictable</option>
+              <option value="full">Full brain</option>
+            </select>
+            <label class="inline-check"><input type="checkbox" id="ctx-subj" checked> Show subjects</label>
+          </div>
+        </div>
+        <div id="ctx-plot" class="plot-box" style="height: 400px;"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <span>Better audio representations are more brain-like: linking model-brain alignment with performance in downstream auditory tasks · Pepino, Riera, Kamienkowski &amp; Ferrer</span>
+    <span>Powered by Plotly.js</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
