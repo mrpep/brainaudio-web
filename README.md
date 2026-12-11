@@ -6,7 +6,7 @@ Static, standalone interactive companion webpage for:
 > Leonardo Pepino, Pablo Riera, Juan Kamienkowski, and Luciana Ferrer
 
 - **Main Code Repository:** https://github.com/mrpep/braindnn
-- **Precomputed Results (HuggingFace):** https://huggingface.co/datasets/mrpep/braindnn-results
+- **Precomputed Results (HuggingFace):** https://huggingface.co/datasets/lpepino/braindnn-results
 
 ## Features
 - **Leaderboards (Figs. 2, 5, 6, S5):** Interactive ranking of all 36 audio models across NH2015, B2021, CNeuroMod (*Friends*), CV-RSA, 6 auditory components, and HEAREval, with family filtering, noise ceilings, and CSV export.
